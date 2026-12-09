@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>المنيو · الأصيل</title>
+<meta name="description" content="منيو الأصيل: كشري على أصوله، مشويات على الفحم، عصائر فريش. اختار أصنافك وابعت طلبك على واتساب." />
+<meta name="theme-color" content="#0c0b0a" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="منيو الأصيل" />
+<meta property="og:description" content="كشري على أصوله ومشويات على الفحم. اختار أصنافك واطلب على واتساب." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c0b0a'/%3E%3Ccircle cx='32' cy='32' r='17' fill='none' stroke='%23e9b95e' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23e9b95e'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="styles.css" />
+<script>
+  /* نبدأ تحميل بيانات المنيو بدري، قبل ما الصفحة تخلص */
+  window.__menu = fetch("data/menu.json").then(function (r) {
+    if (!r.ok) throw new Error("menu.json: " + r.status);
+    return r.json();
+  });
+</script>
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5 16.7 16.7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5.5v13M5.5 12h13"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5.5 12h13"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 11.6c0 4.2-3.8 7.6-8.5 7.6-1 0-2-.15-2.9-.43L4 20.5l1.3-3.5c-1.1-1.4-1.8-3.2-1.8-5.4C3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.6Z"/><path d="M8.9 9.7c.2 2.3 2.2 4.3 4.6 4.6"/></symbol>
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5.5 8.5h13l-1 11h-11l-1-11Z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s6.5-6 6.5-10.5A6.5 6.5 0 0 0 5.5 10.5C5.5 15 12 21 12 21Z"/><circle cx="12" cy="10.5" r="2.4"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.8"/></symbol>
+  <symbol id="i-print" viewBox="0 0 24 24"><path d="M7 9V4h10v5"/><path d="M7 17H5.5A1.5 1.5 0 0 1 4 15.5v-4A1.5 1.5 0 0 1 5.5 10h13A1.5 1.5 0 0 1 20 11.5v4A1.5 1.5 0 0 1 18.5 17H17"/><path d="M7 14h10v6H7z"/></symbol>
+</svg>
+
+<header class="hero">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="hero-inner">
+    <div class="brand">
+      <div class="brand-mark" id="logo" aria-hidden="true">🍽️</div>
+      <div class="brand-text">
+        <h1 id="restaurantName">المنيو</h1>
+        <p class="tagline" id="tagline"></p>
+      </div>
+    </div>
+    <ul class="meta" id="meta"></ul>
+  </div>
+</header>
+
+<div class="sticky">
+  <div class="sticky-inner">
+    <div class="search" role="search">
+      <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+      <input id="q" type="search" inputmode="search" autocomplete="off" placeholder="دوّر على طبق… (كشري، كباب، مانجو)" aria-label="بحث في المنيو" />
+      <button class="clear" id="clear" type="button" hidden aria-label="مسح البحث">
+        <svg class="i" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="أقسام المنيو"></nav>
+  </div>
+</div>
+
+<main class="menu" id="menu">
+  <div class="skeleton" id="skeleton" aria-hidden="true">
+    <div class="sk-head"></div>
+    <div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div>
+  </div>
+  <p class="empty" id="empty" hidden></p>
+  <p class="load-error" id="loadError" hidden>
+    المنيو مش راضي يفتح. اتأكد من اتصالك وجرّب تاني.
+    <button type="button" class="retry" onclick="location.reload()">جرّب تاني</button>
+  </p>
+</main>
+
+<footer class="foot">
+  <p id="footNote"></p>
+  <p class="foot-meta"><span id="footName"></span> · منيو إلكتروني · <span class="foot-dot">●</span> بيشتغل من غير تطبيق</p>
+</footer>
+
+<div class="orderbar" id="orderbar" hidden>
+  <button class="orderbar-review" id="review" type="button">
+    <span class="ob-icon"><svg class="i" aria-hidden="true"><use href="#i-bag"/></svg><span class="ob-count" id="obCount">0</span></span>
+    <span class="ob-text"><b id="obTotal">0 ج.م</b><small id="obItems">طلبك</small></span>
+  </button>
+  <a class="btn-wa btn-wa--bar" id="barSend" href="#" target="_blank" rel="noopener">
+    <svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>
+    <span>اطلب على واتساب</span>
+  </a>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="sheet-grab" aria-hidden="true"></div>
+  <header class="sheet-head">
+    <h2 id="sheetTitle">طلبك</h2>
+    <button class="sheet-x" id="sheetX" type="button" aria-label="قفل">
+      <svg class="i" aria-hidden="true"><use href="#i-x"/></svg>
+    </button>
+  </header>
+  <div class="sheet-body" id="sheetBody"></div>
+  <div class="sheet-foot" id="sheetFoot"></div>
+</section>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<noscript>
+  <p class="load-error">المنيو محتاج JavaScript. افتحه من متصفح حديث.</p>
+</noscript>
+
+<script src="app.js" defer></script>
+</body>
+</html>
