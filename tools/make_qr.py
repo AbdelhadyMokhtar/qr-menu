@@ -355,28 +355,29 @@ def _chunk(tag, data):
 
 
 def write_png(matrix, path, target=1200, border=4, dark=(26, 22, 19), light=(255, 255, 255)):
+    """يرسم المصفوفة في صورة PNG (RGB، من غير أي مكتبة)."""
     modules = len(matrix) + border * 2
     scale = max(1, target // modules)
     dim = modules * scale
+    dk = bytes(dark)
+    lt = bytes(light)
+    blank = lt * dim
 
     rows = []
-    dark_row = bytes(dark)
-    light_row = bytes(light)
-    blank = (light_row * dim)
     for my in range(modules):
-        line = bytearray()
         if my < border or my >= modules - border:
-            line += blank
+            raw = blank
         else:
             row = matrix[my - border]
-            for mx in range(modules):
-                if mx < border or mx >= modules - border:
-                    line += light_row
-                else:
-                    line += dark_row if row[mx - border] else light_row
-        raw_line = bytes(line)
+            edge = lt * (border * scale)
+            parts = [edge]
+            for cell in row:
+                parts.append((dk if cell else lt) * scale)
+            parts.append(edge)
+            raw = b"".join(parts)
+        line = b"\x00" + raw
         for _ in range(scale):
-            rows.append(b"\x00" + raw_line)
+            rows.append(line)
 
     ihdr = struct.pack(">IIBBBBB", dim, dim, 8, 2, 0, 0, 0)
     png = (b"\x89PNG\r\n\x1a\n"
@@ -388,6 +389,26 @@ def write_png(matrix, path, target=1200, border=4, dark=(26, 22, 19), light=(255
     return dim
 
 
+def write_svg(matrix, path, border=4, dark="#1a1613", light="#ffffff"):
+    """نسخة SVG — بتكبر على أي مقاس طباعة من غير ما تتبكسل."""
+    modules = len(matrix) + border * 2
+    paths = []
+    for y, row in enumerate(matrix):
+        for x, cell in enumerate(row):
+            if cell:
+                paths.append("M%d %dh1v1h-1z" % (x + border, y + border))
+    svg = (
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" '
+        'width="1200" height="1200" shape-rendering="crispEdges">'
+        '<rect width="%d" height="%d" fill="%s"/>'
+        '<path fill="%s" d="%s"/></svg>\n'
+        % (modules, modules, modules, modules, light, dark, "".join(paths))
+    )
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(svg)
+    return modules
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="مولّد QR للمنيو (من غير مكتبات خارجية)")
     ap.add_argument("url", help="لينك المنيو")
@@ -395,6 +416,7 @@ def main(argv=None):
     ap.add_argument("--size", type=int, default=1200, help="عرض الصورة بالبكسل")
     ap.add_argument("--border", type=int, default=4, help="الهامش الأبيض (بالوحدات)")
     ap.add_argument("--dark", default="1a1613", help="لون الكود RRGGBB")
+    ap.add_argument("--svg", action="store_true", help="اطلع SVG كمان (فيكتور للطباعة)")
     args = ap.parse_args(argv)
 
     try:
@@ -406,6 +428,10 @@ def main(argv=None):
     matrix = make_matrix(args.url)
     dim = write_png(matrix, args.out, args.size, args.border, dark)
     print("%s  %dx%d  (%d×%d وحدة)" % (args.out, dim, dim, len(matrix), len(matrix)))
+    if args.svg:
+        svg_path = args.out.rsplit(".", 1)[0] + ".svg"
+        write_svg(matrix, svg_path, args.border, "#" + args.dark)
+        print("%s  فيكتور" % svg_path)
     return 0
 
 
