@@ -84,7 +84,7 @@
     state.data = data;
     var r = data.restaurant || {};
 
-    document.title = "المنيو · " + (r.name || "مطعم");
+    document.title = "نسخة تجريبية · المنيو · " + (r.name || "مطعم");
     $("#restaurantName").textContent = r.name || "المنيو";
     $("#tagline").textContent = r.tagline || "";
     $("#logo").textContent = r.logo || "🍽️";
@@ -218,15 +218,89 @@
     });
     lines.push("");
     lines.push("الإجمالي: " + money(total) + " " + cur);
-    var phone = String(r.phone || "").replace(/[^\d]/g, "");
-    return "https://wa.me/" + phone + "?text=" + encodeURIComponent(lines.join("\n"));
+    /* نسخة تجريبية: بنحتفظ بنص الرسالة للمعاينة، ومفيش فتح لواتساب على رقم placeholder */
+    state.waText = lines.join("\n");
+    return "#";
   }
 
   /* ------------------------------------------------------------------ */
   /* الأحداث                                                            */
   /* ------------------------------------------------------------------ */
 
+  /* ---------- معاينة رسالة واتساب (نسخة تجريبية) ---------- */
+  /* الرقم في الملفات placeholder، فبدل ما نفتح واتساب على رقم وهمي بنعرض الرسالة */
+  function demoPreview(text, note) {
+    var old = document.getElementById("demoPreview");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+
+    var wrap = document.createElement("div");
+    wrap.id = "demoPreview";
+    wrap.setAttribute("role", "dialog");
+    wrap.setAttribute("aria-modal", "true");
+    wrap.setAttribute("aria-label", "معاينة رسالة واتساب");
+    wrap.style.cssText = "position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(8,7,6,.74)";
+
+    var box = document.createElement("div");
+    box.style.cssText = "width:100%;max-width:420px;max-height:85vh;overflow:auto;background:#151311;color:#f5efe4;border:1px solid rgba(233,185,94,.38);border-radius:18px;padding:16px;box-shadow:0 22px 60px rgba(0,0,0,.55);font-family:inherit;direction:rtl;text-align:right";
+
+    var head = document.createElement("div");
+    head.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px";
+    var h = document.createElement("b");
+    h.style.cssText = "font-size:15px";
+    h.textContent = "معاينة رسالة واتساب";
+    var x = document.createElement("button");
+    x.type = "button";
+    x.setAttribute("aria-label", "قفل");
+    x.style.cssText = "background:none;border:0;color:#e9b95e;font:inherit;font-size:22px;line-height:1;cursor:pointer;padding:0 2px";
+    x.textContent = "\u00d7";
+    x.addEventListener("click", close);
+    head.appendChild(h);
+    head.appendChild(x);
+
+    var tag = document.createElement("div");
+    tag.style.cssText = "font-size:11.5px;font-weight:800;letter-spacing:.3px;color:#e9b95e;margin-bottom:8px";
+    tag.textContent = "نسخة تجريبية — مفيش رسالة بتتبعت";
+
+    var pre = document.createElement("div");
+    pre.style.cssText = "white-space:pre-wrap;word-break:break-word;background:#0e0d0c;border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:12px;font-size:13.5px;line-height:1.9";
+    pre.textContent = text || "";
+
+    var p = document.createElement("p");
+    p.style.cssText = "margin:12px 0 0;font-size:12.5px;line-height:1.8;color:#c8bfb1";
+    p.textContent = note || "دي معاينة الرسالة اللي بتتبعت. في النسخة الحقيقية الرسالة بتوصل لرقم المحل على واتساب مباشرة — الرقم هنا placeholder مش متظبط.";
+
+    var ok = document.createElement("button");
+    ok.type = "button";
+    ok.style.cssText = "width:100%;margin-top:14px;padding:12px;border-radius:12px;border:1px solid rgba(233,185,94,.45);background:rgba(233,185,94,.14);color:#e9b95e;font:inherit;font-weight:700;cursor:pointer";
+    ok.textContent = "تمام";
+    ok.addEventListener("click", close);
+
+    box.appendChild(head);
+    box.appendChild(tag);
+    box.appendChild(pre);
+    box.appendChild(p);
+    box.appendChild(ok);
+    wrap.appendChild(box);
+    document.body.appendChild(wrap);
+    wrap.addEventListener("click", function (e) { if (e.target === wrap) close(); });
+    document.addEventListener("keydown", onKey);
+    try { ok.focus({ preventScroll: true }); } catch (e) {}
+
+    function close() {
+      document.removeEventListener("keydown", onKey);
+      if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+    }
+    function onKey(e) { if (e.key === "Escape") close(); }
+  }
+
   function bind() {
+    /* زرار واتساب (الشريط أو الشيت) بيعرض معاينة الرسالة بدل ما يفتح واتساب */
+    document.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest ? e.target.closest("a.btn-wa") : null;
+      if (!a) return;
+      e.preventDefault();
+      demoPreview(state.waText, "في النسخة الحقيقية الرسالة دي بتوصل لرقم المطعم على واتساب. النسخة دي تجريبية والرقم placeholder، فمفيش رسالة بتتبعت.");
+    });
     $("#menu").addEventListener("click", function (e) {
       var add = e.target.closest("[data-add]");
       if (add) { e.preventDefault(); addTo(add.getAttribute("data-add")); return; }
@@ -530,7 +604,7 @@
       '<div class="totals"><span>الإجمالي</span><b>' + money(total) + " " + esc(cur) + "</b></div>" +
       '<a class="btn-wa" id="send" href="' + waLink() + '" target="_blank" rel="noopener">' +
         '<svg class="i" aria-hidden="true"><use href="#i-chat"/></svg><span>اطلب على واتساب</span></a>' +
-      '<p class="hint">هيتفتح واتساب برسالة فيها طلبك جاهزة، ابعت الرسالة وخلاص.</p>';
+      '<p class="hint">دوس وهتشوف معاينة الرسالة اللي بتوصل للمطعم في النسخة الحقيقية.</p>';
   }
 
   /* ------------------------------------------------------------------ */
